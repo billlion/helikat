@@ -3,9 +3,9 @@
 A Python reference implementation of Katsevich's helical cone-beam reconstruction
 method, based on Henry Tregidgo's MSc work and the published algorithm.
 
-The first port now includes geometry setup and the derivative, length-correction,
-forward-rebinning, Hilbert-filtering, and backward-rebinning stages. It does not
-yet perform the final voxel backprojection.
+The first port includes geometry setup, the derivative and rebinning chain, and
+a CPU implementation of Henry's weighted PI-line backprojection for one
+horizontal slice.
 
 ## Attribution
 
@@ -14,7 +14,7 @@ the supervision of Bill Lionheart at the University of Manchester. The PI-line
 calculation was based on Adam Wunderlich's MSc thesis. This Python implementation
 is being developed with Henry's permission and should be cited with that work.
 
-## Geometry and preprocessing
+## Geometry and reconstruction
 
 Projection arrays use axes (view, detector-u, detector-w). Construct a
 HelicalGeometry directly, or use HelicalGeometry.from_legacy for the structure
@@ -29,16 +29,19 @@ the constant-pitch helix and uniform angular step used by the MATLAB derivative
 formula. Measured departures from a constant-pitch trajectory are not modelled
 yet.
 
-The stages can also be called separately:
+The reconstruction pipeline is:
 
-- differentiate_projections
-- correct_ray_lengths
-- forward_rebin
-- hilbert_filter
-- backward_rebin
+1. katsevich_preprocess: derivative, ray-length correction, forward rebinning,
+   windowed Hilbert filtering, and backward rebinning.
+2. pi_line_intervals_for_slice: PI-line endpoint angles for the image grid.
+3. backproject_slice: nearest-detector sampling with the legacy PI endpoint taper.
 
-The output of katsevich_preprocess has axes (view, detector-u interval,
-detector-w). The final Katsevich backprojection is still to be implemented.
+The backprojection is currently a direct CPU reference implementation. It
+preserves the legacy nearest-neighbour detector sampling. A jacobsrays backend
+is not wired in yet: its ordinary adjoint uses ray/voxel path lengths, while
+this formula has a voxel-dependent PI interval and Katsevich weight. We should
+first compare the reference output with Henry's MATLAB reconstruction, then
+decide what custom acceleration interface is appropriate.
 
 ## Licensing and dependencies
 
