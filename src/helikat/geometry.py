@@ -41,6 +41,22 @@ class HelicalGeometry:
     radius_shift: float = 0.0
 
     def __post_init__(self) -> None:
+        scalar_parameters = (
+            self.source_radius,
+            self.source_to_detector,
+            self.pitch_per_turn,
+            self.sources_per_turn,
+            self.detector_u_spacing,
+            self.detector_w_spacing,
+            self.detector_width,
+            self.detector_height,
+            self.voxel_spacing,
+            self.u_shift,
+            self.w_shift,
+            self.radius_shift,
+        )
+        if not np.all(np.isfinite(scalar_parameters)):
+            raise ValueError("geometry parameters must be finite")
         angles = np.asarray(self.source_angles, dtype=np.float64)
         if angles.ndim != 1 or angles.size < 3:
             raise ValueError("source_angles must be a 1D array with at least 3 views")
@@ -80,7 +96,9 @@ class HelicalGeometry:
             source_to_detector=float(geometry.SrcToDetector),
             pitch_per_turn=float(geometry.Pitch),
             sources_per_turn=float(geometry.SrcPosTurn),
-            source_angles=np.deg2rad(np.asarray(geometry.angles, dtype=np.float64)) - pi,
+            source_angles=np.deg2rad(
+                np.asarray(geometry.angles, dtype=np.float64).reshape(-1)
+            ) - pi,
             detector_u_count=int(geometry.detRows),
             detector_w_count=int(geometry.detCols),
             detector_u_spacing=float(geometry.DetectorPixelSizeY),
