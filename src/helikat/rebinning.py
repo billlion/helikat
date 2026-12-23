@@ -172,8 +172,10 @@ def hilbert_filter(
     """Translate funcHilbert's windowed discrete Hilbert filtering."""
     g3 = np.asarray(rebinned, dtype=np.float64)
     q = geometry.detector_u_count - 1
+    if g3.ndim != 3:
+        raise ValueError("rebinned data must be a 3D array")
     expected_shape = (g3.shape[0], q, geometry.filter_line_count)
-    if g3.ndim != 3 or g3.shape != expected_shape:
+    if g3.shape != expected_shape:
         raise ValueError(f"rebinned data must have shape (views-2, {q}, {geometry.filter_line_count})")
 
     n = np.arange(-q, q + 1, dtype=np.int64)
