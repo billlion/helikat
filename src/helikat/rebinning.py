@@ -204,8 +204,10 @@ def backward_rebin(
     g4 = np.asarray(filtered, dtype=np.float64)
     n = geometry.detector_u_count
     m = geometry.detector_w_count
+    if g4.ndim != 3:
+        raise ValueError("filtered data must be a 3D array")
     expected = (g4.shape[0], n - 1, geometry.filter_line_count)
-    if g4.ndim != 3 or g4.shape != expected:
+    if g4.shape != expected:
         raise ValueError(
             f"filtered data must have shape (views-2, {n - 1}, "
             f"{geometry.filter_line_count})"
