@@ -122,12 +122,17 @@ def _kappa_positions(
 
 
 def preprocess_flat_slice_2013(
-    projections: ArrayLike, geometry: FlatSlice2013Geometry
+    projections: ArrayLike,
+    geometry: FlatSlice2013Geometry,
+    *,
+    stage_outputs: dict[str, NDArray[np.float64]] | None = None,
 ) -> NDArray[np.float64]:
     """Compute g5 using the derivative and rebinning steps in flat_slice.m.
 
     Input axes are (view, detector-u, detector-w). The output has one fewer
-    view, with the same detector dimensions.
+    view, with the same detector dimensions. If supplied, stage_outputs is
+    populated with g1 through g5 for reference comparisons. Keeping these
+    arrays increases memory use.
     """
     g = np.asarray(projections, dtype=np.float64)
     n, m = geometry.detector_u_count, geometry.detector_w_count
@@ -161,6 +166,9 @@ def preprocess_flat_slice_2013(
     g1 = d1 + (u[None, :, None]**2 + distance**2) / distance * d2
     g1 += u[None, :, None] * w[None, None, :] / distance * d3
     del d1, d2, d3
+    if stage_outputs is not None:
+        # MATLAB allocates M columns in w and leaves the final one zero.
+        stage_outputs["g1"] = np.pad(g1, ((0, 0), (0, 0), (0, 1)))
 
     g2 = np.zeros((g1.shape[0], n - 1, m), dtype=np.float64)
     length_weight = distance / np.sqrt(
@@ -168,6 +176,8 @@ def preprocess_flat_slice_2013(
     )
     g2[:, :, :-1] = g1 * length_weight[None, :, :]
     del g1
+    if stage_outputs is not None:
+        stage_outputs["g2"] = g2
 
     w_k = _kappa_positions(geometry)
     position = w_k / dd
@@ -181,6 +191,8 @@ def preprocess_flat_slice_2013(
             + fraction[i][None, :] * g2[:, i, lower[i] + 1]
         )
     del g2
+    if stage_outputs is not None:
+        stage_outputs["g3"] = g3
 
     q = n - 1
     offsets = np.arange(-q, q + 1)
@@ -193,6 +205,8 @@ def preprocess_flat_slice_2013(
     kernel = np.convolve(window, ideal)[q:3 * q + 1]
     g4 = fftconvolve(g3, kernel[None, :, None], mode="full", axes=1)[:, q:2*q, :]
     del g3
+    if stage_outputs is not None:
+        stage_outputs["g4"] = g4
 
     # The original leaves the last u row and points outside the kappa lines zero.
     g5 = np.zeros((g.shape[0] - 1, n, m), dtype=np.float64)
@@ -206,6 +220,8 @@ def preprocess_flat_slice_2013(
             k = candidates[0] if i >= n // 2 - 1 else candidates[-1]
             c = (geometry.w[j] - curve[k]) / (curve[k + 1] - curve[k])
             g5[:, i, j] = (1.0 - c) * g4[:, i, k] + c * g4[:, i, k + 1]
+    if stage_outputs is not None:
+        stage_outputs["g5"] = g5
     return g5
 
 
