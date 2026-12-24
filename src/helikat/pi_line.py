@@ -83,9 +83,10 @@ def pi_line_interval(
             - z
         )
 
-    # This is the bracket used by the MATLAB fzero call, sorted so negative
-    # pitch is handled as well.
-    s0 = z / h - pi
+    # The voxel lies between the two source heights and the PI interval
+    # spans less than one turn. The lower endpoint can be more than pi
+    # below z/h near the helix, so allow a full turn for the bracket.
+    s0 = z / h - 2.0 * pi
     s1 = z / h
     s_b = brentq(equation, min(s0, s1), max(s0, s1), xtol=root_tolerance)
 
