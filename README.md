@@ -146,3 +146,34 @@ for analytic centre, chord geometry, screw motion, pitch translation,
 reflection, unit scaling and invalid-input checks. The near-boundary cases
 exercise radii up to 0.999 times the helix radius. These tests need no MATLAB
 files.
+
+
+## Finite-helix acquisition coverage
+
+`check_acquisition_coverage` checks a list of reconstruction points against
+the recorded angular range and the detector's pixel-centre limits.
+
+```python
+import numpy as np
+from helikat import check_acquisition_coverage
+
+# geometry is a HelicalGeometry using the scan's unwrapped source angles.
+points = np.array([[0, 0, -0.25], [0.5, 0, 0], [0, 0.5, 0.25]])
+coverage = check_acquisition_coverage(points, geometry, view_padding=3)
+print(coverage.summary())
+print(coverage.covered)
+```
+
+The check assumes the ideal trajectory `(R*cos(s), R*sin(s), z0+h*s)`.
+Set `source_z_offset=z0` if needed. The padding counts extra acquired views
+beyond the samples bracketing each PI interval. The detector bounds are
+extrema of the direct voxel rays over the continuous PI arc, in detector
+length units. A positive `detector_tolerance` permits that much additional
+distance beyond pixel centres.
+
+The result applies to the supplied points. It reports source spacing
+irregularity separately; `covered` does not enforce uniform spacing. It does
+not certify the raw data footprint of the Hilbert filter, detector coverage
+of padded views, transverse object support, or measured deviations in source
+height or radius. Check these separately before treating a scan as complete.
+The pointwise reference implementation is intended for geometry diagnostics.
