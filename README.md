@@ -113,3 +113,26 @@ does not depend on a scattered triangulator's choice. Verify against the
 MATLAB reference for each case.
 
 Run the Python tests with `python -m unittest discover -s tests -v`.
+
+
+## Checking the PI-line solver
+
+The MATLAB image comparison above uses the stored PI intervals. To check the
+Python solver independently, run
+
+```bash
+python tools/compare_henry_2013_pi.py
+python tools/compare_henry_2013_pi.py --reconstruct
+python tools/compare_henry_2013_pi.py --reference /tmp/helikat_reference.mat
+```
+
+The first command reports endpoint differences in radians and source steps.
+It also computes the transverse distance between each voxel and the chord
+joining the two helix points at the voxel's z coordinate. The computed
+intervals must satisfy `--chord-tol` (default 1e-9 in geometry length units).
+The stored endpoints are approximate, so their differences are reported
+without requiring equality.
+
+The reconstruction options compare slices made with computed and stored PI
+intervals. `--reference` also compares with the exported MATLAB image F.
+That image uses the stored intervals, so a small difference is expected.
