@@ -74,10 +74,10 @@ normalization across implementations remains open. Arrays are stored in
 (x, y) order, matching the MATLAB reconstruction array before its display
 transpose.
 
-The CPU implementation uses SciPy's linear scattered interpolation for the
-pre-interpolated detector grid. Triangulation on a regular grid can differ
-between SciPy and MATLAB. Numerical agreement with MATLAB and other
-implementations still needs to be measured.
+The 2013 path uses piecewise-linear interpolation on a fixed diagonal of
+each detector cell, from high-u/low-w to low-u/high-w. This choice reproduces
+the reported difference between the earlier SciPy triangulation and the
+2013 MATLAB reference. Re-run the comparison to verify the full image.
 
 
 ## Comparing against MATLAB
@@ -108,8 +108,8 @@ The comparison reports shape and finite-value failures, maximum absolute
 error and relative L2 error for each stage. It exits with status 1 if any
 comparison fails. The default elementwise tolerances are `--rtol 1e-8` and
 `--atol 1e-10`. The final image comparison uses the original MATLAB angular
-scale. Interpolation triangulation can differ between MATLAB and SciPy.
-These tools have been exercised on the Python side. A MATLAB run is still
-needed to establish numerical agreement.
+scale. The detector interpolation uses a fixed cell diagonal so the result
+does not depend on a scattered triangulator's choice. Verify against the
+MATLAB reference for each case.
 
 Run the Python tests with `python -m unittest discover -s tests -v`.
