@@ -49,3 +49,32 @@ The original Python code in this repository is licensed under BSD-3-Clause.
 Third-party packages retain their own licences. In particular, jacobsrays is
 Apache-2.0 and can be used as a separate dependency; its licence and notices must
 be retained if its source is ever copied or bundled here. TIGRE is BSD-3-Clause.
+
+
+## Original 2013 flat-slice reference
+
+The separate `helikat.henry2013` module follows the sampling and derivative
+conventions in Henry's original `flat_slice.m`. It includes forward and
+backward height rebinning, the windowed Hilbert filter, optional detector
+pre-interpolation, and weighted PI-line backprojection. The optional MATLAB
+low-pass filter is disabled. The later preprocessing path remains available.
+
+From a checkout, install and run the bundled synthetic case with
+
+```bash
+python -m pip install -e .
+python examples/reconstruct_henry_2013.py --output henry_2013_slice.npy
+python examples/reconstruct_henry_2013.py --matlab-scale --output henry_2013_matlab_scale.npy
+python -m unittest discover -s tests -v
+```
+
+The default output is the raw weighted sum. `--matlab-scale` applies the
+original script's `delta_s / (2*pi)` factor. The choice of a common
+normalization across implementations remains open. Arrays are stored in
+(x, y) order, matching the MATLAB reconstruction array before its display
+transpose.
+
+The CPU implementation uses SciPy's linear scattered interpolation for the
+pre-interpolated detector grid. Triangulation on a regular grid can differ
+between SciPy and MATLAB. Numerical agreement with MATLAB and other
+implementations still needs to be measured.
