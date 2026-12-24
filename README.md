@@ -9,7 +9,8 @@ horizontal slice.
 
 ## Attribution
 
-The underlying MATLAB implementation and MSc work were by Henry Tregidgo, under
+The underlying MATLAB implementation and MSc work were by Henry Tregidgo,
+[see disertation] (https://eprints.maths.manchester.ac.uk/2475/1/Dissertation.pdf) under
 the supervision of Bill Lionheart at the University of Manchester. The PI-line
 calculation was based on Adam Wunderlich's MSc thesis. This Python implementation
 is being developed with Henry's permission and should be cited with that work.
