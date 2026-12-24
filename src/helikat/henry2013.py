@@ -12,7 +12,6 @@ from math import asin, pi
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.interpolate import LinearNDInterpolator
 from scipy.signal import fftconvolve
 
 from .backprojection import _matlab_round, _pi_taper
@@ -228,19 +227,34 @@ def preprocess_flat_slice_2013(
 def _preinterpolate(
     g5: NDArray[np.float64], geometry: FlatSlice2013Geometry
 ) -> tuple[NDArray[np.float64], float]:
+    """Interpolate on the detector grid using a fixed cell diagonal.
+
+    Each cell is split from (u_high, w_low) to (u_low, w_high).
+    This diagonal is consistent with the reported 2013 MATLAB comparison.
+    A scattered Delaunay interpolator can choose either diagonal on a
+    rectangular grid.
+    """
     factor = geometry.interpolation_factor
     if factor == 1:
         return g5, geometry.delta_detector
-    u, w = geometry.u, geometry.w
-    ud = np.linspace(u[0], u[-1], (u.size - 1) * factor + 1)
-    wd = np.linspace(w[0], w[-1], (w.size - 1) * factor + 1)
-    uu, ww = np.meshgrid(u, w, indexing="ij")
-    uud, wwd = np.meshgrid(ud, wd, indexing="ij")
-    points = np.column_stack((uu.ravel(), ww.ravel()))
-    values = g5.transpose(1, 2, 0).reshape(u.size * w.size, g5.shape[0])
-    interpolator = LinearNDInterpolator(points, values)
-    dense = interpolator(np.column_stack((uud.ravel(), wwd.ravel())))
-    dense = dense.reshape(ud.size, wd.size, g5.shape[0]).transpose(2, 0, 1)
+    views, nu, nw = g5.shape
+    qu = np.arange((nu - 1) * factor + 1)
+    qw = np.arange((nw - 1) * factor + 1)
+    iu = np.minimum(qu // factor, nu - 2)
+    iw = np.minimum(qw // factor, nw - 2)
+    tu = (qu - iu * factor) / factor
+    tw = (qw - iw * factor) / factor
+    dense = np.empty((views, qu.size, qw.size), dtype=np.float64)
+    for j, (i, u_fraction) in enumerate(zip(iu, tu)):
+        a = g5[:, i, iw]
+        b = g5[:, i + 1, iw]
+        c = g5[:, i, iw + 1]
+        d = g5[:, i + 1, iw + 1]
+        dense[:, j, :] = np.where(
+            u_fraction + tw <= 1,
+            (1 - u_fraction - tw) * a + u_fraction * b + tw * c,
+            (1 - tw) * b + (1 - u_fraction) * c + (u_fraction + tw - 1) * d,
+        )
     return dense, geometry.delta_detector / factor
 
 
