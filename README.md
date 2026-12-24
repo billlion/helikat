@@ -137,3 +137,12 @@ without requiring equality.
 The reconstruction options compare slices made with computed and stored PI
 intervals. `--reference` also compares with the exported MATLAB image F.
 That image uses the stored intervals, so a small difference is expected.
+
+
+## PI-line invariance tests
+
+Run `python -m unittest discover -s tests -p 'test_pi_invariances.py' -v`
+for analytic centre, chord geometry, screw motion, pitch translation,
+reflection, unit scaling and invalid-input checks. The near-boundary cases
+exercise radii up to 0.999 times the helix radius. These tests need no MATLAB
+files.
