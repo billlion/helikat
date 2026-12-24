@@ -78,3 +78,38 @@ The CPU implementation uses SciPy's linear scattered interpolation for the
 pre-interpolated detector grid. Triangulation on a regular grid can differ
 between SciPy and MATLAB. Numerical agreement with MATLAB and other
 implementations still needs to be measured.
+
+
+## Comparing against MATLAB
+
+The comparison tools use a locally supplied copy of Henry's original
+`flat_slice.m`. They generate an instrumented MATLAB script locally, leaving
+the original untouched. The generated script contains portions of the source,
+so keep it local unless redistribution is permitted.
+
+After installing the package with `python -m pip install -e .`, generate the
+reference script using the original file's path. The paths below are examples.
+
+```bash
+python tools/export_henry_2013_reference.py \
+  --matlab-source /path/to/flat_slice.m \
+  --script /tmp/helikat_reference_run.m \
+  --output /tmp/helikat_reference.mat
+matlab -batch "run('/tmp/helikat_reference_run.m')"
+python tools/compare_henry_2013.py /tmp/helikat_reference.mat
+```
+
+The exporter loads the bundled projections and PI intervals, saves g1 through
+g5, and saves the original MATLAB-scaled image F. Use `--stages-only` with
+both Python commands to omit image reconstruction. Existing output files are
+never overwritten. For separate data, pass `--data-dir` to both tools.
+
+The comparison reports shape and finite-value failures, maximum absolute
+error and relative L2 error for each stage. It exits with status 1 if any
+comparison fails. The default elementwise tolerances are `--rtol 1e-8` and
+`--atol 1e-10`. The final image comparison uses the original MATLAB angular
+scale. Interpolation triangulation can differ between MATLAB and SciPy.
+These tools have been exercised on the Python side. A MATLAB run is still
+needed to establish numerical agreement.
+
+Run the Python tests with `python -m unittest discover -s tests -v`.
